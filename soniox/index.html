@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<button id="startBtn">Start</button>
+<div>
+  <div><strong>Final:</strong> <span id="finalText"></span></div>
+  <div><strong>Partial:</strong> <span id="partialText" style="color: gray"></span></div>
+</div>
+
+<script type="module">
+import { SonioxClient } from "https://unpkg.com/@soniox/speech-to-text-web?module";
+
+const workerUrl = "https://soniox.obert-john.workers.dev/";
+
+const startBtn = document.getElementById("startBtn");
+const finalEl = document.getElementById("finalText");
+const partialEl = document.getElementById("partialText");
+
+let client; // SonioxClient
+
+async function getTempKey() {
+  const res = await fetch(workerUrl);
+  return res.json();
+}
+
+startBtn.onclick = async () => {
+  if (startBtn.textContent === "Start") {
+    startBtn.textContent = "Starting…";
+    const data = await getTempKey();
+    if (!data.api_key) {
+      alert("Failed to get temporary key");
+      startBtn.textContent = "Start";
+      return;
+    }
+
+    client = new SonioxClient({ apiKey: data.api_key });
+
+    client.start({
+      model: "stt-rt-v3",           // Use a modern real-time model
+      languageHints: ["en"],       // optional
+      onStarted: () => startBtn.textContent = "Stop",
+      onPartialResult: (result) => {
+        let nonFinal = "";
+        for (let token of result.tokens) {
+          if (token.is_final) {
+            finalEl.textContent += token.text;
+          } else {
+            nonFinal += token.text;
+          }
+        }
+        partialEl.textContent = nonFinal;
+      },
+      onFinished: () => startBtn.textContent = "Start",
+      onError: (status, msg) => {
+        console.error(status, msg);
+        startBtn.textContent = "Start";
+      },
+    });
+
+  } else {
+    // Stop the session
+    startBtn.textContent = "Stopping…";
+    client.stop();
+  }
+};
+</script>
+
+</body>
+</html>
