@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhisperINC Portable</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0c;
+    --surface: #141418;
+    --surface2: #1c1c22;
+    --border: #2a2a33;
+    --text: #e8e8ed;
+    --text-dim: #8888a0;
+    --accent: #4ade80;
+    --accent-dim: #22c55e20;
+    --red: #f87171;
+    --red-dim: #ef444420;
+    --blue: #60a5fa;
+    --blue-dim: #3b82f620;
+    --orange: #fb923c;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    margin-bottom: 32px;
+  }
+
+  /* ── Provider Config ── */
+  .config-panel {
+    width: 100%;
+    max-width: 520px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+
+  .config-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: end;
+  }
+
+  .config-row.full { flex-direction: column; align-items: stretch; }
+
+  .field { display: flex; flex-direction: column; flex: 1; }
+  .field.small { flex: 0 0 140px; }
+
+  label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 0.85rem;
+    font-family: 'JetBrains Mono', monospace;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: #555; }
+
+  .provider-presets {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .preset-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .preset-btn:hover { border-color: var(--accent); color: var(--text); }
+  .preset-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  /* ── Record Button ── */
+  .record-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .record-btn {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    user-select: none;
+  }
+
+  .record-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  .record-btn.recording {
+    border-color: var(--red);
+    background: var(--red-dim);
+    color: var(--red);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  .record-btn.processing {
+    border-color: var(--blue);
+    background: var(--blue-dim);
+    color: var(--blue);
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.3); }
+    50% { box-shadow: 0 0 0 20px rgba(248,113,113,0); }
+  }
+
+  .hotkey-hint {
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    margin-top: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  kbd {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 0.7rem;
+  }
+
+  /* ── Output ── */
+  .output-panel {
+    width: 100%;
+    max-width: 520px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 80px;
+  }
+
+  .output-label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .output-text {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    min-height: 40px;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .output-text.empty { color: var(--text-dim); font-style: italic; }
+
+  .copy-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-dim);
+    padding: 2px 8px;
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .status-bar {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .error { color: var(--red); }
+  .success { color: var(--accent); }
+
+  /* ── Toggle ── */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .toggle-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+  }
+
+  .toggle-row label {
+    margin-bottom: 0;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h1>WhisperINC Portable</h1>
+<p class="subtitle">Zero-dependency browser-based transcription</p>
+
+<!-- Provider Config -->
+<div class="config-panel">
+  <div class="provider-presets" id="presets"></div>
+
+  <div class="config-row">
+    <div class="field">
+      <label>Endpoint URL</label>
+      <input type="text" id="endpoint" placeholder="https://api.openai.com/v1/audio/transcriptions">
+    </div>
+  </div>
+
+  <div class="config-row">
+    <div class="field">
+      <label>API Key</label>
+      <input type="password" id="apikey" placeholder="sk-... or xi-...">
+    </div>
+  </div>
+
+  <div class="config-row">
+    <div class="field small">
+      <label>Auth Header</label>
+      <input type="text" id="authheader" placeholder="(Bearer)">
+    </div>
+    <div class="field small">
+      <label>Model Field</label>
+      <input type="text" id="modelfield" placeholder="model">
+    </div>
+    <div class="field">
+      <label>Model ID</label>
+      <input type="text" id="modelid" placeholder="gpt-4o-transcribe">
+    </div>
+  </div>
+
+  <div class="toggle-row">
+    <input type="checkbox" id="autocopy" checked>
+    <label for="autocopy">Auto-copy to clipboard</label>
+  </div>
+</div>
+
+<!-- Record -->
+<div class="record-area">
+  <button class="record-btn" id="recordBtn">HOLD<br>TO TALK</button>
+  <div class="hotkey-hint">or hold <kbd>Space</kbd> anywhere on page</div>
+</div>
+
+<!-- Output -->
+<div class="output-panel">
+  <div class="output-label">
+    <span>Transcription</span>
+    <button class="copy-btn" id="copyBtn">COPY</button>
+  </div>
+  <div class="output-text empty" id="output">Press and hold to record...</div>
+  <div class="status-bar">
+    <span id="statusLeft"></span>
+    <span id="statusRight"></span>
+  </div>
+</div>
+
+<script>
+// ── Provider Presets ──
+const PRESETS = [
+  {
+    name: 'OpenAI 4o',
+    endpoint: 'https://api.openai.com/v1/audio/transcriptions',
+    authHeader: '',
+    modelField: '',
+    modelId: 'gpt-4o-transcribe'
+  },
+  {
+    name: 'OpenAI Mini',
+    endpoint: 'https://api.openai.com/v1/audio/transcriptions',
+    authHeader: '',
+    modelField: '',
+    modelId: 'gpt-4o-mini-transcribe'
+  },
+  {
+    name: 'Mistral',
+    endpoint: 'https://api.mistral.ai/v1/audio/transcriptions',
+    authHeader: '',
+    modelField: '',
+    modelId: 'voxtral-mini-latest'
+  },
+  {
+    name: 'DeepInfra 24B',
+    endpoint: 'https://api.deepinfra.com/v1/openai/audio/transcriptions',
+    authHeader: '',
+    modelField: '',
+    modelId: 'mistralai/Voxtral-Small-24B-2507'
+  },
+  {
+    name: 'ElevenLabs',
+    endpoint: 'https://api.elevenlabs.io/v1/speech-to-text',
+    authHeader: 'xi-api-key',
+    modelField: 'model_id',
+    modelId: 'scribe_v2'
+  }
+];
+
+// ── DOM refs ──
+const $ = id => document.getElementById(id);
+const endpointEl = $('endpoint');
+const apikeyEl = $('apikey');
+const authHeaderEl = $('authheader');
+const modelFieldEl = $('modelfield');
+const modelIdEl = $('modelid');
+const recordBtn = $('recordBtn');
+const outputEl = $('output');
+const statusLeft = $('statusLeft');
+const statusRight = $('statusRight');
+const copyBtn = $('copyBtn');
+const autocopyEl = $('autocopy');
+const presetsEl = $('presets');
+
+// ── State ──
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let activePreset = -1;
+let lastTranscript = '';
+
+// ── Persist config in localStorage ──
+function saveConfig() {
+  const cfg = {
+    endpoint: endpointEl.value,
+    apikey: apikeyEl.value,
+    authHeader: authHeaderEl.value,
+    modelField: modelFieldEl.value,
+    modelId: modelIdEl.value,
+    autocopy: autocopyEl.checked,
+    activePreset
+  };
+  try { localStorage.setItem('whisperinc_portable', JSON.stringify(cfg)); } catch(e) {}
+}
+
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem('whisperinc_portable');
+    if (!raw) return;
+    const cfg = JSON.parse(raw);
+    endpointEl.value = cfg.endpoint || '';
+    apikeyEl.value = cfg.apikey || '';
+    authHeaderEl.value = cfg.authHeader || '';
+    modelFieldEl.value = cfg.modelField || '';
+    modelIdEl.value = cfg.modelId || '';
+    autocopyEl.checked = cfg.autocopy !== false;
+    if (cfg.activePreset >= 0) selectPreset(cfg.activePreset, false);
+  } catch(e) {}
+}
+
+// ── Presets UI ──
+PRESETS.forEach((p, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'preset-btn';
+  btn.textContent = p.name;
+  btn.onclick = () => selectPreset(i, true);
+  presetsEl.appendChild(btn);
+});
+
+function selectPreset(idx, apply) {
+  activePreset = idx;
+  document.querySelectorAll('.preset-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+  });
+  if (apply) {
+    const p = PRESETS[idx];
+    endpointEl.value = p.endpoint;
+    authHeaderEl.value = p.authHeader;
+    modelFieldEl.value = p.modelField;
+    modelIdEl.value = p.modelId;
+    saveConfig();
+  }
+}
+
+// Save on any change
+[endpointEl, apikeyEl, authHeaderEl, modelFieldEl, modelIdEl, autocopyEl].forEach(el => {
+  el.addEventListener('input', () => { activePreset = -1; saveConfig(); });
+  el.addEventListener('change', saveConfig);
+});
+
+// ── Audio Recording ──
+async function startRecording() {
+  if (isRecording) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { sampleRate: 16000, channelCount: 1, echoCancellation: false, noiseSuppression: false }
+    });
+
+    audioChunks = [];
+    // Prefer wav-like format, fall back to webm
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+      ? 'audio/webm;codecs=opus' : 'audio/webm';
+    mediaRecorder = new MediaRecorder(stream, { mimeType });
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.start(100); // 100ms chunks
+    isRecording = true;
+
+    recordBtn.textContent = '● REC';
+    recordBtn.classList.add('recording');
+    recordBtn.classList.remove('processing');
+    statusLeft.textContent = 'Recording...';
+    statusLeft.className = '';
+    statusRight.textContent = '';
+  } catch (err) {
+    statusLeft.textContent = 'Mic access denied';
+    statusLeft.className = 'error';
+  }
+}
+
+async function stopRecording() {
+  if (!isRecording || !mediaRecorder) return;
+  isRecording = false;
+
+  return new Promise(resolve => {
+    mediaRecorder.onstop = async () => {
+      mediaRecorder.stream.getTracks().forEach(t => t.stop());
+      recordBtn.textContent = '...';
+      recordBtn.classList.remove('recording');
+      recordBtn.classList.add('processing');
+      statusLeft.textContent = 'Transcribing...';
+
+      const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+      await transcribe(audioBlob);
+      resolve();
+    };
+    mediaRecorder.stop();
+  });
+}
+
+// ── Transcription ──
+async function transcribe(audioBlob) {
+  const endpoint = endpointEl.value.trim();
+  const apiKey = apikeyEl.value.trim();
+  const authHeader = authHeaderEl.value.trim();
+  const modelField = modelFieldEl.value.trim() || 'model';
+  const modelId = modelIdEl.value.trim();
+
+  if (!endpoint) {
+    showError('No endpoint configured');
+    return;
+  }
+
+  const t0 = performance.now();
+
+  try {
+    const form = new FormData();
+    // Send as .webm — all providers accept it
+    form.append('file', audioBlob, 'audio.webm');
+    if (modelId) form.append(modelField, modelId);
+
+    const headers = {};
+    if (apiKey) {
+      if (authHeader) {
+        headers[authHeader] = apiKey;
+      } else {
+        headers['Authorization'] = `Bearer ${apiKey}`;
+      }
+    }
+
+    const resp = await fetch(endpoint, { method: 'POST', headers, body: form });
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+
+    if (!resp.ok) {
+      const errBody = await resp.text();
+      console.error('API error:', resp.status, errBody);
+      showError(`${resp.status}: ${errBody.slice(0, 100)}`);
+      return;
+    }
+
+    const data = await resp.json();
+    const text = data.text || '';
+
+    if (text) {
+      lastTranscript = text;
+      outputEl.textContent = text;
+      outputEl.classList.remove('empty');
+      statusLeft.textContent = `✓ ${elapsed}s`;
+      statusLeft.className = 'success';
+      statusRight.textContent = `${text.split(/\s+/).length} words`;
+
+      if (autocopyEl.checked) {
+        try {
+          await navigator.clipboard.writeText(text);
+          statusLeft.textContent += ' (copied)';
+        } catch(e) {
+          statusLeft.textContent += ' (copy failed)';
+        }
+      }
+    } else {
+      showError('Empty response');
+    }
+  } catch (err) {
+    console.error('Fetch error:', err);
+    showError(err.message);
+  }
+
+  recordBtn.textContent = 'HOLD\nTO TALK';
+  recordBtn.classList.remove('processing');
+}
+
+function showError(msg) {
+  statusLeft.textContent = msg;
+  statusLeft.className = 'error';
+  recordBtn.textContent = 'HOLD\nTO TALK';
+  recordBtn.classList.remove('recording', 'processing');
+}
+
+// ── Copy button ──
+copyBtn.onclick = async () => {
+  if (!lastTranscript) return;
+  try {
+    await navigator.clipboard.writeText(lastTranscript);
+    copyBtn.textContent = 'COPIED';
+    setTimeout(() => { copyBtn.textContent = 'COPY'; }, 1000);
+  } catch(e) {}
+};
+
+// ── Mouse hold on button ──
+recordBtn.addEventListener('mousedown', e => { e.preventDefault(); startRecording(); });
+recordBtn.addEventListener('mouseup', e => { e.preventDefault(); stopRecording(); });
+recordBtn.addEventListener('mouseleave', () => { if (isRecording) stopRecording(); });
+
+// ── Touch support ──
+recordBtn.addEventListener('touchstart', e => { e.preventDefault(); startRecording(); }, { passive: false });
+recordBtn.addEventListener('touchend', e => { e.preventDefault(); stopRecording(); }, { passive: false });
+
+// ── Spacebar hold (only when not in an input) ──
+let spaceHeld = false;
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !spaceHeld && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+    e.preventDefault();
+    spaceHeld = true;
+    startRecording();
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space' && spaceHeld) {
+    e.preventDefault();
+    spaceHeld = false;
+    stopRecording();
+  }
+});
+
+// ── Init ──
+loadConfig();
+</script>
+</body>
+</html>
